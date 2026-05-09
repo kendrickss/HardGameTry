@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Impossible Game - Fixed & Playable</title>
+    <style>
+        :root { --white: #ffffff; --blue: #007bff; --black: #000000; --gray: #f4f4f4; }
+        body { font-family: 'Arial', sans-serif; background: var(--white); color: var(--black); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        #game-box { width: 480px; padding: 25px; border: 5px solid var(--black); box-shadow: 15px 15px 0px var(--blue); background: white; text-align: center; }
+        .screen { display: none; }
+        .active { display: block; }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; }
+        .btn-cell { width: 100%; height: 60px; border: 2px solid var(--black); display: flex; justify-content: center; align-items: center; font-size: 1.8rem; cursor: pointer; background: white; user-select: none; transition: 0.1s; }
+        .glowing { background: var(--blue) !important; box-shadow: 0 0 20px var(--blue); transform: scale(1.05); color: white; }
+        .btn-main { background: var(--black); color: white; padding: 12px 25px; border: none; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        
+        /* Level 3 */
+        #fall-zone { width: 100%; height: 350px; background: var(--gray); border: 3px solid var(--black); position: relative; overflow: hidden; cursor: none; margin-top: 15px; }
+        #basket { width: 80px; height: 15px; background: var(--black); position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); border-top: 3px solid var(--blue); }
+        .ball { width: 35px; height: 35px; background: var(--blue); border-radius: 50%; border: 2px solid var(--black); position: absolute; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; font-size: 14px; pointer-events: auto; }
+        
+        input { width: 100px; padding: 10px; font-size: 1.2rem; border: 2px solid #000; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <div id="lvl1" class="screen active">
+        <h2>LEVEL 1: COLORS</h2>
+        <p>Hafalkan 10 warna WKWKWK</p>
+        <div id="flash-box" style="height: 80px; border: 3px solid #000; background: #eee;"></div>
+        <div id="ui-1" style="display:none"><div class="grid" id="grid-1"></div></div>
+        <button id="btn-start-1" class="btn-main" onclick="startLvl1()">Mulai</button>
+    </div>
+
+    <div id="lvl2" class="screen">
+        <h2>LEVEL 2: ANIMALS</h2>
+        <p id="msg-2">Hafalin 10 hewan nyala dude</p>
+        <p style="color:red; font-weight:bold;">Nyawa: <span id="hp2">3</span>/3</p>
+        <div class="grid" id="grid-2"></div>
+        <button id="btn-start-2" class="btn-main" onclick="startLvl2()">Mulai teken ini dude</button>
+    </div>
+
+    <div id="lvl3" class="screen">
+        <h2>LEVEL 3: CATCHER</h2>
+        <p>Nyawa: <span id="hp3" style="color:red">2</span> | Skor: <span id="score3">0</span>/10</p>
+        <div id="fall-zone"><div id="basket"></div></div>
+        <button id="btn-start-3" class="btn-main" onclick="startLvl3()">Mulai Tangkap</button>
+    </div>
+
+    <div id="lvl4" class="screen">
+        <h2>LEVEL 4: MATH</h2>
+        <p id="math-q" style="font-size: 1.5rem; font-weight: bold;"></p>
+        <input type="number" id="math-a">
+        <p>Waktu: <span id="time4">10</span>s</p>
+        <button class="btn-main" onclick="checkMath()">Kirim</button>
+    </div>
+
+    <div id="win" class="screen">
+        <h1 style="color: var(--blue)">CONGRATS! </h1>
+        <p>Gila, Gg bgt anj kelar gua ga espek, ss dah ini kelarnya send ke gua biar gua isiin stars </p>
+        <img src="https://i.ibb.co.com/qMSZ5261/0000-grinning-face-with-smiling-eyes-1f604.png" style="width:200px; border:4px solid #000;">
+        <br><br>
+        <button class="btn-main" onclick="location.reload()">Kapok ga? main lagi sini</button>
+    </div>
+</div>
+
+<script>
+    const colors = ['red', 'blue', 'black', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan', 'brown'];
+    const animals = ['🦊','🐮','🐺','🐶','🦝','🐷','🦛','🦡','🐰','🐼'];
+    let state = { 
+        seq: [], user: [], 
+        hp2: 3, hp3: 2, score: 0, 
+        combo1: {r:0, b:0, k:0}, 
+        combo2: {f:0, d:0, p:0},
+        b3: 0 
+    };
+
+    function next(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        state.seq = []; state.user = []; // Reset tiap level
+    }
+
+    // --- LEVEL 1 ---
+    function startLvl1() {
+        document.getElementById('btn-start-1').style.display = 'none';
+        let count = 0;
+        const box = document.getElementById('flash-box');
+        const iv = setInterval(() => {
+            let c = colors[Math.floor(Math.random()*10)];
+            state.seq.push(c);
+            box.style.backgroundColor = c;
+            setTimeout(() => box.style.backgroundColor = '#eee', 400);
+            if(++count >= 10) { clearInterval(iv); render1(); }
+        }, 700);
+    }
+    function render1() {
+        document.getElementById('ui-1').style.display = 'block';
+        const g = document.getElementById('grid-1'); g.innerHTML = '';
+        colors.forEach(c => {
+            let b = document.createElement('div'); b.className = 'btn-cell'; b.style.backgroundColor = c;
+            b.onclick = () => {
+                if(c === 'red' && state.combo1.r < 3) state.combo1.r++;
+                else if(c === 'blue' && state.combo1.r === 3 && state.combo1.b < 3) state.combo1.b++;
+                else if(c === 'black' && state.combo1.b === 3 && state.combo1.k < 4) {
+                    state.combo1.k++; if(state.combo1.k === 4) next('lvl2');
+                } else {
+                    state.user.push(c);
+                    if(state.user[state.user.length-1] !== state.seq[state.user.length-1]) location.reload();
+                    else if(state.user.length === 10) next('lvl2');
+                }
+            };
+            g.appendChild(b);
+        });
+    }
+
+    // --- LEVEL 2 ---
+    const g2 = document.getElementById('grid-2');
+    animals.forEach((a, i) => {
+        let b = document.createElement('div'); b.className = 'btn-cell'; b.innerText = a; b.id = 'ani-'+i;
+        b.onclick = () => {
+            // Secret Logic
+            if(a === '🦊' && state.combo2.f < 3) state.combo2.f++;
+            else if(a === '🐶' && state.combo2.f === 3 && state.combo2.d < 5) state.combo2.d++;
+            else if(a === '🐷' && state.combo2.d === 5 && state.combo2.p < 2) {
+                state.combo2.p++; if(state.combo2.p === 2) next('lvl3');
+            } else if(state.seq.length === 10) {
+                // Playable Logic
+                state.user.push(a);
+                if(state.user[state.user.length-1] !== state.seq[state.user.length-1]) {
+                    state.hp2--; document.getElementById('hp2').innerText = state.hp2;
+                    if(state.hp2 <= 0) location.reload();
+                    else { alert("Salah lolot."); state.user = []; state.seq = []; document.getElementById('btn-start-2').style.display = 'inline-block'; }
+                } else if(state.user.length === 10) { next('lvl3'); }
+            }
+        };
+        g2.appendChild(b);
+    });
+
+    function startLvl2() {
+        document.getElementById('btn-start-2').style.display = 'none';
+        state.seq = []; state.user = [];
+        let count = 0;
+        const iv = setInterval(() => {
+            let idx = Math.floor(Math.random()*10);
+            state.seq.push(animals[idx]);
+            const el = document.getElementById('ani-'+idx);
+            el.classList.add('glowing');
+            setTimeout(() => el.classList.remove('glowing'), 400);
+            if(++count >= 10) { clearInterval(iv); document.getElementById('msg-2').innerText = "Klik hewannya sesuai nyalanya, jgn salah arah dude"; }
+        }, 600);
+    }
+
+    // --- LEVEL 3 ---
+    const basket = document.getElementById('basket');
+    const zone = document.getElementById('fall-zone');
+    zone.onmousemove = (e) => {
+        let x = e.clientX - zone.getBoundingClientRect().left;
+        if(x > 40 && x < 440) basket.style.left = x + 'px';
+    };
+
+    async function startLvl3() {
+        document.getElementById('btn-start-3').style.display = 'none';
+        for(let i=1; i<=10; i++) {
+            if(state.hp3 <= 0) break;
+            await new Promise(res => {
+                const b = document.createElement('div'); b.className = 'ball'; b.innerText = i;
+                b.style.left = Math.random()*80+10+'%'; b.style.top = '0px';
+                zone.appendChild(b);
+                let pos = 0, speed = (i<=4 || i===6) ? 3 : (i===5 ? 10 : 18);
+                const move = setInterval(() => {
+                    pos += speed; b.style.top = pos + 'px';
+                    let br = b.getBoundingClientRect(), kr = basket.getBoundingClientRect();
+                    if(br.bottom >= kr.top && br.left < kr.right && br.right > kr.left) {
+                        clearInterval(move); b.remove(); state.score++;
+                        document.getElementById('score3').innerText = state.score;
+                        if(state.score === 10) { next('lvl4'); start4(); }
+                        res();
+                    }
+                    if(pos > 350) {
+                        clearInterval(move); b.remove(); state.hp3--;
+                        document.getElementById('hp3').innerText = state.hp3;
+                        if(state.hp3 <= 0) location.reload(); else res();
+                    }
+                }, 20);
+                b.onclick = () => { if(i === 3) { state.b3++; if(state.b3 === 3) { clearInterval(move); b.remove(); next('lvl4'); start4(); } } };
+            });
+        }
+    }
+
+    // --- LEVEL 4 ---
+    let fAns = 0;
+    function start4() {
+        let n = Math.floor(Math.random()*50);
+        document.getElementById('math-q').innerText = `${n} + (10 x 5) = ?`;
+        fAns = n + 50;
+        let s = 10;
+        const timer = setInterval(() => {
+            s--; document.getElementById('time4').innerText = s;
+            if(s <= 0) location.reload();
+        }, 1000);
+    }
+    function checkMath() {
+        if(document.getElementById('math-a').value == fAns) next('win'); else location.reload();
+    }
+</script>
+</body>
+</html>
